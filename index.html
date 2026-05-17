@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cuestionarios para Pacientes — Hospital Clínico San Carlos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;500;600&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- ============================================================
+  CONFIGURACIÓN — Solo rellenar estas tres líneas
+============================================================ -->
+<script>
+  const SUPABASE_URL      = 'https://qkwhjyesgdsbliydkhcz.supabase.co';
+  const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFrd2hqeWVzZ2RzYmxpeWRraGN6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg3NzgxMTEsImV4cCI6MjA5NDM1NDExMX0.VJiveLJZUmo9k-z_GczmUIGpApqQEizyUIt8dP2X244';
+  const ADMIN_PASSWORD    = 'uroneurohcsc';
+</script>
+<!-- ============================================================ -->
+
+<style>
+:root{
+  --blue:#2196C8;--blue-dark:#1670A0;--blue-light:#E3F4FB;
+  --red:#C8102E;--green:#3B7A1A;--green-light:#EAF3DE;
+  --orange:#E07A10;--orange-light:#FEF3E2;
+  --danger:#B42222;--danger-light:#FCEBEB;
+  --text:#1A1A2E;--text-sec:#5A6478;--text-ter:#8A94A6;
+  --border:#DDE3ED;--border-light:#EEF1F7;
+  --bg:#F5F7FA;--card:#fff;
+  --r:10px;--rs:6px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Source Sans 3',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;line-height:1.5}
+.site-header{background:#fff;border-bottom:2px solid var(--blue);position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(33,150,200,.1)}
+.header-inner{max-width:800px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo-area{display:flex;align-items:center;gap:10px}
+.flag-box{background:var(--red);width:27px;height:27px;display:flex;align-items:center;justify-content:center;border-radius:3px;flex-shrink:0}
+.flag-stars{color:#fff;font-size:6px;letter-spacing:1px;line-height:1.3;text-align:center}
+.hname .l1{font-family:'Source Serif 4',serif;font-size:14px;color:var(--blue);display:block}
+.hname .l2{font-family:'Source Serif 4',serif;font-size:19px;font-weight:600;color:var(--blue);display:block}
+.stag{font-size:10px;margin-top:1px}
+.header-right{text-align:right;font-size:12px;color:var(--text-sec);line-height:1.5}
+.header-right strong{display:block;font-size:13px;color:var(--text)}
+.app{max-width:800px;margin:0 auto;padding:24px 20px 48px}
+.card{background:var(--card);border:1px solid var(--border-light);border-radius:var(--r);padding:22px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,.06),0 4px 10px rgba(0,0,0,.04)}
+.card-title{font-family:'Source Serif 4',serif;font-size:16px;font-weight:600;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;gap:8px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.field-row.t3{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:580px){.field-row,.field-row.t3{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-sec)}
+.field input,.field select{border:1.5px solid var(--border);border-radius:var(--rs);padding:8px 12px;font-size:14px;font-family:inherit;color:var(--text);background:#fff;width:100%;transition:border-color .15s}
+.field input:focus,.field select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(33,150,200,.12)}
+.field input.invalid{border-color:var(--danger)}
+.field-hint{font-size:11px;color:var(--text-ter);margin-top:2px}
+.field-err{font-size:11px;color:var(--danger);margin-top:2px;display:none}
+.show-err{display:block}
+.btn{padding:9px 20px;border-radius:var(--rs);border:1.5px solid var(--border);font-size:14px;font-family:inherit;cursor:pointer;font-weight:600;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.btn-primary:hover{background:var(--blue-dark)}
+.btn-secondary{background:#fff;color:var(--text);border-color:var(--border)}
+.btn-secondary:hover{background:var(--bg)}
+.btn-success{background:var(--green);color:#fff;border-color:var(--green)}
+.btn-success:hover{background:#2d5e14}
+.btn-admin{background:#4A2C8F;color:#fff;border-color:#4A2C8F}
+.btn-admin:hover{background:#371F6B}
+.btn-pdf{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-pdf:hover{background:#8B1919}
+.btn-sm{padding:5px 12px;font-size:12px}
+.alert{padding:10px 14px;border-radius:var(--rs);font-size:13px;margin-bottom:12px;display:flex;align-items:flex-start;gap:8px;line-height:1.5}
+.alert-warning{background:var(--orange-light);color:#7A3E08;border:1px solid #F5C070}
+.alert-error{background:var(--danger-light);color:#6E1111;border:1px solid #F0AAAA}
+.alert-info{background:var(--blue-light);color:#0C4F7A;border:1px solid #A8D8F0}
+.hidden{display:none!important}
+.q-tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px}
+.q-tab{padding:6px 14px;border-radius:20px;border:1.5px solid var(--border);font-size:13px;font-weight:600;cursor:pointer;background:#fff;color:var(--text-sec);transition:all .15s;user-select:none}
+.q-tab:hover{border-color:var(--blue);color:var(--blue)}
+.q-tab.active{background:var(--blue);color:#fff;border-color:var(--blue)}
+.prog-info{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.prog-bar{width:100%;height:5px;background:var(--border-light);border-radius:3px;overflow:hidden;margin-bottom:14px}
+.prog-fill{height:100%;background:var(--blue);border-radius:3px;transition:width .35s}
+.q-title{font-family:'Source Serif 4',serif;font-size:19px;font-weight:600}
+.q-section{font-size:13px;font-weight:600;color:var(--blue);margin-bottom:8px;margin-top:4px;text-transform:uppercase;letter-spacing:.03em}
+.q-block{margin-bottom:10px;padding:14px 16px;background:var(--bg);border-radius:var(--rs);border:1px solid var(--border-light)}
+.q-block p{font-size:14px;margin-bottom:10px;line-height:1.55}
+.qn{font-weight:700;color:var(--blue);margin-right:3px}
+.options{display:flex;flex-direction:column;gap:5px}
+.opt{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:var(--rs);border:1.5px solid var(--border-light);cursor:pointer;transition:all .12s;background:#fff}
+.opt:hover{border-color:var(--blue);background:var(--blue-light)}
+.opt.selected{background:var(--blue-light);border-color:var(--blue)}
+.opt input{accent-color:var(--blue);margin-top:2px;flex-shrink:0;width:15px;height:15px}
+.opt span{font-size:13px;line-height:1.45}
+.scale-wrap{display:flex;align-items:center;gap:12px;margin-top:8px}
+.scale-wrap input[type=range]{flex:1;accent-color:var(--blue)}
+.sval{font-size:20px;font-weight:700;color:var(--blue);min-width:32px;text-align:center}
+.scale-labels{display:flex;justify-content:space-between;font-size:11px;color:var(--text-ter);margin-top:4px}
+.nav-row{display:flex;justify-content:space-between;margin-top:20px;padding-top:16px;border-top:1px solid var(--border-light)}
+.dg{display:grid;grid-template-columns:72px 68px 68px 68px 1fr 1fr;gap:4px;align-items:center;margin-bottom:4px}
+.dh{font-size:10px;font-weight:600;color:var(--text-sec);text-align:center;padding:2px;text-transform:uppercase;letter-spacing:.03em}
+.di{width:100%;padding:5px 3px;font-size:12px;border:1.5px solid var(--border);border-radius:5px;background:#fff;color:var(--text);text-align:center;font-family:inherit}
+.di:focus{outline:none;border-color:var(--blue)}
+.ds{width:100%;padding:5px 2px;font-size:12px;border:1.5px solid var(--border);border-radius:5px;background:#fff;color:var(--text);font-family:inherit}
+.qol-tag{font-size:10px;font-weight:700;background:var(--orange-light);color:var(--orange);padding:2px 7px;border-radius:4px;margin-left:6px;vertical-align:middle}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:#fff;border-radius:var(--r);padding:28px;width:100%;max-width:380px;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.modal h2{font-family:'Source Serif 4',serif;font-size:18px;font-weight:600;margin-bottom:6px}
+.modal p{font-size:13px;color:var(--text-sec);margin-bottom:16px}
+.admin-wrap{background:#fff;border-radius:var(--r);padding:28px;width:100%;max-width:680px;max-height:90vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.2)}
+.apanel{background:#F3F0FA;border:1px solid #C9BDF0;border-radius:var(--r);padding:20px;margin-bottom:16px}
+.apanel h3{font-size:14px;font-weight:600;color:#4A2C8F;margin-bottom:4px}
+.apanel p{font-size:13px;color:var(--text-sec);margin-bottom:14px}
+.pdf-panel{background:#FFF5F5;border:1px solid #F0AAAA;border-radius:var(--r);padding:20px}
+.pdf-panel h3{font-size:14px;font-weight:600;color:#6E1111;margin-bottom:4px}
+.pdf-panel p{font-size:13px;color:var(--text-sec);margin-bottom:14px}
+.dbs{font-size:12px;padding:6px 10px;border-radius:var(--rs);border:0.5px solid var(--border);margin-bottom:12px;background:var(--bg);color:var(--text-sec)}
+.dbs.ok{color:#1F4A0A;background:var(--green-light);border-color:#A0D060}
+.dbs.err{color:#6E1111;background:var(--danger-light);border-color:#F0AAAA}
+.done-wrap{text-align:center;padding:48px 24px}
+.done-title{font-family:'Source Serif 4',serif;font-size:24px;font-weight:600;margin-bottom:10px;color:var(--green)}
+.done-sub{font-size:15px;color:var(--text-sec);line-height:1.7;max-width:480px;margin:0 auto 28px}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="logo-area">
+      <svg width="34" height="34" viewBox="0 0 36 36" fill="none">
+        <rect x="12" y="0" width="12" height="12" rx="2" fill="#2196C8"/>
+        <rect x="12" y="24" width="12" height="12" rx="2" fill="#2196C8"/>
+        <rect x="0" y="12" width="12" height="12" rx="2" fill="#2196C8"/>
+        <rect x="24" y="12" width="12" height="12" rx="2" fill="#2196C8"/>
+        <rect x="12" y="12" width="12" height="12" rx="1" fill="#2196C8"/>
+      </svg>
+      <div class="flag-box"><div class="flag-stars">✦✦✦✦✦<br>✦</div></div>
+      <div>
+        <div class="hname"><span class="l1">Hospital Clínico</span><span class="l2">San Carlos</span></div>
+        <div class="stag"><span style="color:var(--red)">Salud</span><b style="color:var(--blue)">Madrid</b></div>
+      </div>
+    </div>
+    <div class="header-right">
+      <strong>Servicio de Urología</strong>
+      Cuestionarios para pacientes
+      <br><a href="#" onclick="openAdmin(event)" style="font-size:11px;color:var(--blue);text-decoration:none">Acceso administrador</a>
+    </div>
+  </div>
+</header>
+
+<!-- LOGIN ADMIN -->
+<div id="ov-login" class="overlay hidden" onclick="oclOuter(event,'ov-login')">
+  <div class="modal">
+    <h2>🔒 Acceso administrador</h2>
+    <p>Solo el personal autorizado puede consultar y descargar los datos de los pacientes.</p>
+    <div class="field" style="margin-bottom:12px">
+      <label>Contraseña</label>
+      <input type="password" id="admin-pass" placeholder="Contraseña" onkeydown="if(event.key==='Enter')checkAdmin()">
+    </div>
+    <div id="pass-err" class="alert alert-error hidden">Contraseña incorrecta.</div>
+    <div style="display:flex;gap:8px;justify-content:flex-end">
+      <button class="btn btn-secondary btn-sm" onclick="closeOv('ov-login')">Cancelar</button>
+      <button class="btn btn-admin btn-sm" onclick="checkAdmin()">Entrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL ADMIN -->
+<div id="ov-panel" class="overlay hidden" onclick="oclOuter(event,'ov-panel')">
+  <div class="admin-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+      <h2 style="font-family:'Source Serif 4',serif;font-size:18px;font-weight:600">Panel de administrador</h2>
+      <button class="btn btn-secondary btn-sm" onclick="closeOv('ov-panel')">✕ Cerrar</button>
+    </div>
+    <div class="apanel">
+      <h3>📊 Exportar todos los datos</h3>
+      <p>Descarga un archivo Excel (.csv) con todos los registros ordenados por DNI y fecha.</p>
+      <div id="adb-status" class="dbs">Conectando...</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-secondary btn-sm" onclick="adminLoad()">↻ Comprobar conexión</button>
+        <button class="btn btn-success btn-sm" onclick="adminDownload()">⬇ Descargar Excel (.csv)</button>
+      </div>
+    </div>
+    <div class="pdf-panel">
+      <h3>📄 Historial completo por paciente (PDF)</h3>
+      <p>Selecciona un paciente por su DNI/NIE. El PDF mostrará cada pregunta con todas sus respuestas a lo largo del tiempo.</p>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <select id="pdf-dni-sel" style="flex:1;min-width:220px;border:1.5px solid var(--border);border-radius:var(--rs);padding:8px 12px;font-size:14px;font-family:inherit;color:var(--text);background:#fff">
+          <option value="">— Selecciona un paciente —</option>
+        </select>
+        <button class="btn btn-pdf btn-sm" onclick="generatePDF()">Generar PDF</button>
+      </div>
+      <div id="pdf-status" style="font-size:12px;color:var(--text-sec);margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+  <div id="cfg-warn" class="alert alert-warning hidden">⚠️ Supabase no configurado. Abre el archivo en el Bloc de notas y rellena SUPABASE_URL y SUPABASE_ANON_KEY.</div>
+
+  <!-- HOME -->
+  <div id="view-home">
+    <div class="card">
+      <div class="card-title">
+        <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        Identificación del paciente
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Nombre *</label><input type="text" id="inp-nombre" placeholder="Nombre"></div>
+        <div class="field"><label>Apellidos *</label><input type="text" id="inp-apellidos" placeholder="Apellidos"></div>
+      </div>
+      <div class="field-row t3">
+        <div class="field">
+          <label>DNI / NIE *</label>
+          <input type="text" id="inp-dni" placeholder="12345678A o X1234567A" oninput="onDNIInput(this)" style="text-transform:uppercase">
+          <span class="field-hint">8 números + letra (DNI) · letra + 7 números + letra (NIE)</span>
+          <span class="field-err" id="dni-err">Formato de DNI/NIE no válido</span>
+        </div>
+        <div class="field"><label>Fecha de nacimiento *</label><input type="date" id="inp-fecha"></div>
+        <div class="field"><label>Sexo</label>
+          <select id="inp-sexo"><option value="">— seleccionar —</option><option>Hombre</option><option>Mujer</option><option>Otro</option></select>
+        </div>
+      </div>
+      <div id="alert-id" class="alert alert-warning hidden">Complete todos los campos obligatorios con datos válidos.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <svg width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        Seleccione los cuestionarios a cumplimentar
+      </div>
+      <p style="font-size:13px;color:var(--text-sec);margin-bottom:12px">Pulse sobre los cuestionarios que su médico le haya indicado:</p>
+      <div class="q-tabs" id="q-selector"></div>
+      <div id="alert-sel" class="alert alert-warning hidden">Seleccione al menos un cuestionario.</div>
+      <div style="display:flex;justify-content:flex-end;margin-top:8px">
+        <button class="btn btn-primary" onclick="start()">
+          Comenzar
+          <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUESTIONNAIRE -->
+  <div id="view-questionnaire" class="hidden">
+    <div class="card" style="padding:16px 20px">
+      <div class="prog-info">
+        <span style="font-size:13px;color:var(--text-sec)" id="q-counter"></span>
+        <span style="font-size:13px;font-weight:600" id="q-patient"></span>
+      </div>
+      <div class="prog-bar"><div class="prog-fill" id="q-prog" style="width:0%"></div></div>
+      <div class="q-title" id="q-title"></div>
+      <div id="q-desc" style="font-size:13px;color:var(--text-sec);margin-top:6px;line-height:1.5"></div>
+    </div>
+    <div id="q-content"></div>
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="prevQ()">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+        Anterior
+      </button>
+      <button class="btn btn-primary" id="btn-next" onclick="nextQ()">
+        Siguiente
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- DONE -->
+  <div id="view-done" class="hidden">
+    <div class="card done-wrap">
+      <div style="font-size:64px;margin-bottom:16px">✅</div>
+      <div class="done-title">Cuestionarios enviados correctamente</div>
+      <p class="done-sub">Sus respuestas han sido recibidas y guardadas en el sistema del Hospital Clínico San Carlos.<br><br>Puede cerrar esta ventana o volver al inicio si necesita rellenar más cuestionarios.</p>
+      <button class="btn btn-secondary" onclick="goHome()">
+        <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        Volver al inicio
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── SUPABASE ──────────────────────────────────────────────────────────────────
+let sb=null;
+function initSB(){
+  if(SUPABASE_URL==='PEGA_AQUI_TU_URL'||SUPABASE_ANON_KEY==='PEGA_AQUI_TU_ANON_KEY'){
+    document.getElementById('cfg-warn').classList.remove('hidden'); return false;
+  }
+  try{ sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY); return true; }
+  catch(e){ document.getElementById('cfg-warn').classList.remove('hidden'); return false; }
+}
+
+// ── DNI/NIE ───────────────────────────────────────────────────────────────────
+const LETTERS='TRWAGMYFPDXBNJZSQVHLCKE';
+function checkDNIFormat(v){
+  const dni=/^\d{8}[A-Z]$/,nie=/^[XYZ]\d{7}[A-Z]$/;
+  if(dni.test(v)) return v[8]===LETTERS[parseInt(v.slice(0,8))%23];
+  if(nie.test(v)){const m={X:'0',Y:'1',Z:'2'};return v[8]===LETTERS[parseInt(m[v[0]]+v.slice(1,8))%23];}
+  return false;
+}
+function onDNIInput(inp){
+  inp.value=inp.value.toUpperCase();
+  const v=inp.value.trim();
+  if(!v){inp.classList.remove('invalid');document.getElementById('dni-err').classList.remove('show-err');return;}
+  const ok=checkDNIFormat(v);
+  inp.classList.toggle('invalid',!ok);
+  document.getElementById('dni-err').classList.toggle('show-err',!ok);
+}
+function isDNIValid(){
+  const inp=document.getElementById('inp-dni'),v=inp.value.trim();
+  if(!v||!checkDNIFormat(v)){inp.classList.add('invalid');document.getElementById('dni-err').classList.add('show-err');return false;}
+  return true;
+}
+
+// ── ADMIN ─────────────────────────────────────────────────────────────────────
+function openAdmin(e){e.preventDefault();document.getElementById('ov-login').classList.remove('hidden');setTimeout(()=>document.getElementById('admin-pass').focus(),80);}
+function closeOv(id){document.getElementById(id).classList.add('hidden');}
+function oclOuter(e,id){if(e.target===document.getElementById(id))closeOv(id);}
+function checkAdmin(){
+  if(document.getElementById('admin-pass').value===ADMIN_PASSWORD){
+    closeOv('ov-login');
+    document.getElementById('admin-pass').value='';
+    document.getElementById('pass-err').classList.add('hidden');
+    document.getElementById('ov-panel').classList.remove('hidden');
+    adminLoad();
+  } else {
+    document.getElementById('pass-err').classList.remove('hidden');
+  }
+}
+
+async function adminLoad(){
+  const st=document.getElementById('adb-status');
+  st.className='dbs';st.textContent='Comprobando conexión...';
+  if(!sb){st.className='dbs err';st.textContent='Supabase no configurado.';return;}
+  try{
+    const{data,error}=await sb.from('cuestionarios').select('id,dni,nombre,apellidos').order('dni',{ascending:true}).limit(1000);
+    if(error) throw error;
+    const total=data?.length||0;
+    const dnis=new Set(data.map(r=>r.dni).filter(Boolean));
+    st.className='dbs ok';
+    st.textContent=`✓ Conexión OK — ${total} registro${total!==1?'s':''} de ${dnis.size} paciente${dnis.size!==1?'s':''}`;
+    fillDNISelector(data);
+  }catch(e){st.className='dbs err';st.textContent='Error: '+e.message;}
+}
+
+function fillDNISelector(data){
+  const sel=document.getElementById('pdf-dni-sel');
+  sel.innerHTML='<option value="">— Selecciona un paciente —</option>';
+  const seen=new Set();
+  data.forEach(r=>{
+    if(r.dni&&!seen.has(r.dni)){
+      seen.add(r.dni);
+      const opt=document.createElement('option');
+      opt.value=r.dni;
+      opt.textContent=`${r.dni} — ${r.nombre||''} ${r.apellidos||''}`.trim();
+      sel.appendChild(opt);
+    }
+  });
+}
+
+async function adminDownload(){
+  if(!sb){alert('Supabase no configurado.');return;}
+  const st=document.getElementById('adb-status');
+  st.className='dbs';st.textContent='Preparando descarga...';
+  try{
+    const{data,error}=await sb.from('cuestionarios').select('*').order('dni',{ascending:true}).order('created_at',{ascending:true});
+    if(error) throw error;
+    if(!data||!data.length){alert('No hay registros.');return;}
+    const allCols=Object.keys(data[0]);
+    const cols=['dni',...allCols.filter(c=>c!=='dni')];
+    let csv='\uFEFF'+cols.join(';')+'\n';
+    data.forEach(r=>{csv+=cols.map(c=>`"${String(r[c]??'').replace(/"/g,'""')}"`).join(';')+'\n';});
+    const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;a.download=`HCSC_Urologia_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);a.click();document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    st.className='dbs ok';st.textContent='✓ Descarga completada';
+  }catch(e){st.className='dbs err';st.textContent='Error: '+e.message;}
+}
+
+// ── PDF ───────────────────────────────────────────────────────────────────────
+async function generatePDF(){
+  const dni=document.getElementById('pdf-dni-sel').value;
+  const pst=document.getElementById('pdf-status');
+  if(!dni){pst.textContent='Selecciona un paciente primero.';return;}
+  if(!sb){pst.textContent='Supabase no configurado.';return;}
+  pst.textContent='Cargando datos del paciente...';
+  try{
+    const{data,error}=await sb.from('cuestionarios').select('*').eq('dni',dni).order('created_at',{ascending:true});
+    if(error) throw error;
+    if(!data||!data.length){pst.textContent='No se encontraron registros para este DNI.';return;}
+    pst.textContent='Generando PDF...';
+    buildPDF(data,dni);
+    pst.textContent='✓ PDF generado correctamente';
+  }catch(e){pst.textContent='Error: '+e.message;}
+}
+
+function buildPDF(records,dni){
+  const{jsPDF}=window.jspdf;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const PW=210,PH=297,ML=15,MR=15,MB=20,TW=180;
+  let y=15;
+
+  function hdr(){
+    doc.setFillColor(33,150,200);doc.rect(0,0,PW,12,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(9);doc.setFont('helvetica','bold');
+    doc.text('HOSPITAL CLÍNICO SAN CARLOS — Servicio de Urología',ML,8);
+    doc.setFont('helvetica','normal');
+    doc.text('Historial de cuestionarios',PW-MR,8,{align:'right'});
+    doc.setTextColor(30,30,30);y=18;
+  }
+  function chk(n=10){if(y+n>PH-MB){doc.addPage();hdr();}}
+
+  hdr();
+  const p=records[0];
+  doc.setFillColor(240,248,255);doc.roundedRect(ML,y,TW,22,2,2,'F');
+  doc.setFontSize(12);doc.setFont('helvetica','bold');doc.setTextColor(33,150,200);
+  doc.text(`${p.nombre} ${p.apellidos}`,ML+4,y+7);
+  doc.setFontSize(9);doc.setFont('helvetica','normal');doc.setTextColor(80,80,80);
+  const dob=p.fecha_nacimiento?new Date(p.fecha_nacimiento+'T00:00:00').toLocaleDateString('es-ES'):'—';
+  doc.text(`DNI/NIE: ${p.dni||'—'}   ·   Fecha de nacimiento: ${dob}   ·   Sexo: ${p.sexo||'—'}`,ML+4,y+14);
+  doc.text(`Total registros: ${records.length}   ·   Generado: ${new Date().toLocaleString('es-ES')}`,ML+4,y+20);
+  y+=28;
+
+  const dates=records.map(r=>r.created_at?new Date(r.created_at).toLocaleDateString('es-ES'):'—');
+  const qKeysSet=new Set();
+  records.forEach(r=>(r.cuestionarios_realizados||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(k=>qKeysSet.add(k)));
+
+  [...qKeysSet].forEach(qk=>{
+    const qDef=QS[qk];if(!qDef)return;
+    chk(16);
+    doc.setFillColor(74,44,143);doc.rect(ML,y,TW,9,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(10);doc.setFont('helvetica','bold');
+    doc.text(qDef.title,ML+3,y+6);
+    doc.setTextColor(30,30,30);y+=13;
+
+    if(qDef.type==='diario'){
+      records.forEach((rec,ri)=>{
+        if(!(rec.cuestionarios_realizados||'').includes(qk))return;
+        const entries=rec.diario_datos?JSON.parse(rec.diario_datos):[];
+        chk(12);
+        doc.setFillColor(225,240,250);doc.roundedRect(ML,y,TW,7,1,1,'F');
+        doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(23,112,160);
+        doc.text(`Registro ${ri+1} — ${dates[ri]}`,ML+3,y+5);
+        doc.setTextColor(30,30,30);y+=9;
+        if(!entries.length){
+          chk(7);doc.setFontSize(8);doc.setFont('helvetica','italic');doc.setTextColor(120,120,120);
+          doc.text('Sin entradas registradas.',ML+4,y+4);y+=8;
+        } else {
+          [0,1,2].forEach(di=>{
+            const de=entries.filter(e=>e.day===di);if(!de.length)return;
+            chk(8);doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(60,60,60);
+            doc.text(`Día ${di+1}:`,ML+2,y+4);y+=6;
+            de.forEach(e=>{
+              chk(6);doc.setFont('helvetica','normal');doc.setTextColor(80,80,80);
+              doc.text(`  ${e.hora||'—'} | ${e.ml||'—'} ml | Urgencia: ${e.urgencia} | Pérdida: ${e.perdida}${e.actividad?' | '+e.actividad:''}${e.obs?' | '+e.obs:''}`,ML+2,y+4);
+              y+=5.5;
+            });
+          });
+        }
+        y+=4;
+      });
+    } else if(qDef.questions){
+      qDef.questions.forEach((qs,qi)=>{
+        const qlines=doc.splitTextToSize(`${qi+1}. ${qs.text}`,TW-4);
+        chk(qlines.length*4.5+6);
+        doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(40,40,40);
+        doc.text(qlines,ML+2,y+4);
+        y+=qlines.length*4.5+2;
+        const colKey=`${qk}_${qs.id}`;
+        records.forEach((rec,ri)=>{
+          if(!(rec.cuestionarios_realizados||'').includes(qk))return;
+          const resp=rec[colKey]!==null&&rec[colKey]!==undefined&&rec[colKey]!==''?String(rec[colKey]):'Sin respuesta';
+          const respLines=doc.splitTextToSize(resp,TW-38);
+          chk(respLines.length*4.5+3);
+          if(ri%2===0){doc.setFillColor(245,250,255);doc.rect(ML+4,y-1,TW-4,respLines.length*4.5+2,'F');}
+          doc.setFontSize(8);doc.setFont('helvetica','normal');
+          doc.setTextColor(33,150,200);doc.text(dates[ri]+':',ML+5,y+3.5);
+          doc.setTextColor(50,50,50);doc.text(respLines,ML+33,y+3.5);
+          y+=respLines.length*4.5+1.5;
+        });
+        doc.setDrawColor(210,220,235);doc.line(ML+2,y+1,ML+TW-2,y+1);y+=5;
+      });
+      const hasPunt=records.some(r=>r[`${qk}_puntuacion`]!==null&&r[`${qk}_puntuacion`]!==undefined);
+      if(hasPunt){
+        chk(14);
+        doc.setFillColor(234,243,222);doc.roundedRect(ML,y,TW,8,1,1,'F');
+        doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(59,109,17);
+        doc.text('Puntuaciones:',ML+4,y+5.5);
+        doc.setFont('helvetica','normal');
+        let st='';
+        records.forEach((rec,ri)=>{
+          if(!(rec.cuestionarios_realizados||'').includes(qk))return;
+          const sc=rec[`${qk}_puntuacion`];if(sc===null||sc===undefined)return;
+          let txt=`${dates[ri]}: ${sc}`;
+          if(qk==='hads') txt=`${dates[ri]}: Ansiedad ${rec.hads_ansiedad??'—'} / Depresión ${rec.hads_depresion??'—'}`;
+          if(qk==='ipss') txt=`${dates[ri]}: ${sc} (${sc<=7?'Leve':sc<=19?'Moderado':'Grave'})`;
+          st+=(st?'   ':'')+txt;
+        });
+        const slines=doc.splitTextToSize(st,TW-36);
+        if(slines.length>1){
+          doc.setFillColor(234,243,222);doc.roundedRect(ML,y,TW,slines.length*4.5+6,1,1,'F');
+          doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor(59,109,17);
+          doc.text('Puntuaciones:',ML+4,y+5.5);doc.setFont('helvetica','normal');
+          doc.text(slines,ML+36,y+5.5);y+=slines.length*4.5+8;
+        } else {
+          doc.text(st,ML+36,y+5.5);y+=12;
+        }
+      }
+    }
+    y+=6;
+  });
+
+  const pages=doc.getNumberOfPages();
+  for(let i=1;i<=pages;i++){
+    doc.setPage(i);
+    doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor(150,150,150);
+    doc.text(`Hospital Clínico San Carlos — Servicio de Urología — ${new Date().toLocaleString('es-ES')}`,ML,PH-8);
+    doc.text(`Página ${i} de ${pages}`,PW-MR,PH-8,{align:'right'});
+  }
+  doc.save(`HCSC_Historial_${dni}_${new Date().toISOString().slice(0,10)}.pdf`);
+}
+
+// ── CUESTIONARIOS ─────────────────────────────────────────────────────────────
+const QS={
+  diario:{label:'Diario Miccional',title:'Diario Miccional de 3 Días',type:'diario'},
+
+  sf12:{label:'SF-12',title:'SF-12: Cuestionario de Salud',questions:[
+    {id:'sf1',text:'En general, ¿diría usted que su salud es:',opts:['Excelente','Muy buena','Buena','Regular','Mala'],scores:[5,4,3,2,1]},
+    {id:'sf2',text:'¿Su salud actual le limita para hacer esfuerzos moderados, como mover una mesa, pasar la aspiradora o caminar más de una hora?',opts:['Sí, me limita mucho','Sí, me limita un poco','No, no me limita nada'],scores:[1,2,3]},
+    {id:'sf3',text:'¿Su salud actual le limita para subir varios pisos por la escalera?',opts:['Sí, me limita mucho','Sí, me limita un poco','No, no me limita nada'],scores:[1,2,3]},
+    {id:'sf4',text:'Durante las últimas 4 semanas, ¿hizo menos de lo que hubiera querido hacer a causa de su salud física?',opts:['Sí','No'],scores:[1,2]},
+    {id:'sf5',text:'Durante las últimas 4 semanas, ¿tuvo que dejar de hacer alguna tarea a causa de su salud física?',opts:['Sí','No'],scores:[1,2]},
+    {id:'sf6',text:'Durante las últimas 4 semanas, ¿hizo menos de lo que hubiera querido hacer a causa de algún problema emocional?',opts:['Sí','No'],scores:[1,2]},
+    {id:'sf7',text:'Durante las últimas 4 semanas, ¿no hizo su trabajo tan cuidadosamente como de costumbre a causa de algún problema emocional?',opts:['Sí','No'],scores:[1,2]},
+    {id:'sf8',text:'Durante las últimas 4 semanas, ¿hasta qué punto el dolor le ha dificultado su trabajo habitual?',opts:['Nada','Un poco','Regular','Bastante','Mucho'],scores:[5,4,3,2,1]},
+    {id:'sf9',text:'Durante las últimas 4 semanas, ¿con qué frecuencia se sintió calmado y tranquilo?',opts:['Siempre','Casi siempre','Muchas veces','Algunas veces','Sólo alguna vez','Nunca'],scores:[6,5,4,3,2,1]},
+    {id:'sf10',text:'Durante las últimas 4 semanas, ¿con qué frecuencia tuvo mucha energía?',opts:['Siempre','Casi siempre','Muchas veces','Algunas veces','Sólo alguna vez','Nunca'],scores:[6,5,4,3,2,1]},
+    {id:'sf11',text:'Durante las últimas 4 semanas, ¿con qué frecuencia se sintió desanimado y triste?',opts:['Siempre','Casi siempre','Muchas veces','Algunas veces','Sólo alguna vez','Nunca'],scores:[1,2,3,4,5,6]},
+    {id:'sf12',text:'Durante las últimas 4 semanas, ¿con qué frecuencia la salud física o los problemas emocionales le han dificultado sus actividades sociales?',opts:['Siempre','Casi siempre','Algunas veces','Sólo alguna vez','Nunca'],scores:[1,2,3,4,5]}
+  ]},
+
+  hads:{label:'HADS',title:'HADS: Ansiedad y Depresión',questions:[
+    {id:'hads1',text:'Me siento tenso/a o nervioso/a:',opts:['Casi todo el día','Gran parte del día','De vez en cuando','Nunca'],scores:[3,2,1,0]},
+    {id:'hads2',text:'Todavía disfruto con lo que antes me gustaba:',opts:['Como siempre','No tanto como antes','Solamente un poco','Ya no disfruto con nada'],scores:[0,1,2,3]},
+    {id:'hads3',text:'Siento una especie de temor como si algo malo fuera a suceder:',opts:['Sí, y muy intenso','Sí, pero no muy intenso','Sí, pero no me preocupa','No, en absoluto'],scores:[3,2,1,0]},
+    {id:'hads4',text:'Soy capaz de reírme y ver el lado gracioso de las cosas:',opts:['Al igual que siempre','No tanto ahora','Casi nunca','Nunca'],scores:[0,1,2,3]},
+    {id:'hads5',text:'Tengo la cabeza llena de preocupaciones:',opts:['La mayoría del tiempo','Con bastante frecuencia','A veces, aunque no muy a menudo','Sólo en ocasiones'],scores:[3,2,1,0]},
+    {id:'hads6',text:'Me siento alegre:',opts:['Nunca','No muy a menudo','A veces','Gran parte del día'],scores:[3,2,1,0]},
+    {id:'hads7',text:'Soy capaz de permanecer sentado/a tranquilo/a y relajado/a:',opts:['Siempre','Por lo general','No muy a menudo','Nunca'],scores:[0,1,2,3]},
+    {id:'hads8',text:'Me siento lento/a y torpe:',opts:['Gran parte del día','A menudo','A veces','Nunca'],scores:[3,2,1,0]},
+    {id:'hads9',text:'Experimento una desagradable sensación de nervios y vacío en el estómago:',opts:['Nunca','A veces','Con bastante frecuencia','Muy a menudo'],scores:[0,1,2,3]},
+    {id:'hads10',text:'He perdido el interés por mi aspecto personal:',opts:['Completamente','No me preocupo tanto como debiera','Es posible que no me cuide tanto como antes','Me cuido como siempre lo he hecho'],scores:[3,2,1,0]},
+    {id:'hads11',text:'Me siento inquieto/a como si no pudiera parar de moverme:',opts:['Realmente mucho','Bastante','No mucho','En absoluto'],scores:[3,2,1,0]},
+    {id:'hads12',text:'Me siento optimista respecto al futuro:',opts:['Igual que siempre','Menos de lo que acostumbraba','Mucho menos de lo que acostumbraba','Nada en absoluto'],scores:[0,1,2,3]},
+    {id:'hads13',text:'Me vienen de repente sensaciones de pánico:',opts:['Muy frecuentemente','Bastante a menudo','No muy a menudo','Raramente'],scores:[3,2,1,0]},
+    {id:'hads14',text:'Soy capaz de disfrutar con un buen libro o con un programa de radio o televisión:',opts:['A menudo','A veces','Pocas veces','Muy raramente'],scores:[0,1,2,3]}
+  ]},
+
+  // NBD CORREGIDO — función intestinal
+  nbd:{label:'NBD',title:'NBD: Disfunción Intestinal Neurológica',questions:[
+    {id:'nbd1',text:'¿Con qué frecuencia realiza deposiciones?',opts:['Diariamente (Puntuación 0)','2-6 veces a la semana (Puntuación 1)','Menos de una vez por semana (Puntuación 6)'],scores:[0,1,6]},
+    {id:'nbd2',text:'¿Cuánto tiempo tarda en su rutina para realizar la deposición?',opts:['Menos de 30 minutos (Puntuación 0)','31-60 minutos (Puntuación 3)','Más de una hora (Puntuación 7)'],scores:[0,3,7]},
+    {id:'nbd3',text:'¿Nota sensación de malestar, dolor de cabeza o sudoración durante la defecación?',opts:['Sí (Puntuación 2)','No (Puntuación 0)'],scores:[2,0]},
+    {id:'nbd4',text:'¿Utiliza habitualmente medicación (pastillas) para el estreñimiento?',opts:['Sí (Puntuación 2)','No (Puntuación 0)'],scores:[2,0]},
+    {id:'nbd5',text:'¿Utiliza habitualmente medicamentos líquidos o soluciones para tratar el estreñimiento?',opts:['Sí (Puntuación 2)','No (Puntuación 0)'],scores:[2,0]},
+    {id:'nbd6',text:'¿Con qué frecuencia utiliza la evacuación mediante extracción digital?',opts:['Menos de 1 vez por semana (Puntuación 0)','Una vez o más por semana (Puntuación 6)'],scores:[0,6]},
+    {id:'nbd7',text:'¿Con qué frecuencia tiene defecaciones involuntarias?',opts:['Diariamente (Puntuación 13)','1-6 veces a la semana (Puntuación 7)','3-4 veces al mes (Puntuación 6)','Alguna vez al año o menos (Puntuación 0)'],scores:[13,7,6,0]},
+    {id:'nbd8',text:'¿Toma medicación para tratar la incontinencia fecal?',opts:['Sí (Puntuación 4)','No (Puntuación 0)'],scores:[4,0]},
+    {id:'nbd9',text:'¿Experimenta usted gases incontrolables?',opts:['Sí (Puntuación 2)','No (Puntuación 0)'],scores:[2,0]},
+    {id:'nbd10',text:'¿Tiene problemas de piel en la zona perianal?',opts:['Sí (Puntuación 3)','No (Puntuación 0)'],scores:[3,0]},
+    {id:'nbd11',text:'Satisfacción general: ¿Cómo es su satisfacción con el manejo de su intestino? (0 = Insatisfacción total, 10 = Satisfacción completa)',type:'scale',min:0,max:10}
+  ]},
+
+  iciq:{label:'ICIQ-SF',title:'ICIQ-SF: Incontinencia Urinaria',questions:[
+    {id:'iciq1',text:'¿Con qué frecuencia pierde orina?',opts:['Nunca','Una vez a la semana o menos','Dos o tres veces a la semana','Una vez al día','Varias veces al día','Continuamente'],scores:[0,1,2,3,4,5]},
+    {id:'iciq2',text:'¿Qué cantidad de orina pierde habitualmente?',opts:['No se me escapa nada','Muy poca cantidad','Una cantidad moderada','Mucha cantidad'],scores:[0,1,2,3]},
+    {id:'iciq3',text:'¿En qué medida estos escapes de orina han afectado a su vida diaria? (0 = nada, 10 = mucho)',type:'scale',min:0,max:10},
+    {id:'iciq4',text:'¿Cuándo pierde orina? Señale todo lo que le pasa:',opts:['Nunca pierdo orina','Antes de llegar al servicio','Al toser o estornudar','Mientras duerme','Al realizar esfuerzos físicos','Cuando termina de orinar y ya se ha vestido','Sin motivo evidente','De forma continua'],type:'check'}
+  ]},
+
+  // OAB-v8 CORREGIDO — preguntas sobre molestias por síntomas
+  oabq:{label:'OAB-v8',title:'OAB-v8: Escala de Vejiga Hiperactiva',
+    desc:'Las siguientes preguntas se refieren a las molestias que usted puede sentir debido a algunos síntomas de vejiga. Por favor, indique hasta qué punto ha sentido molestias en relación con cada síntoma.',
+    questions:[
+      {id:'oab1',text:'¿Hasta qué punto ha sentido molestias debido a tener que orinar con frecuencia en las horas del día?',opts:['Nada (0)','Un poco (1)','Algo (2)','Bastante (3)','Mucho (4)','Muchísimo (5)'],scores:[0,1,2,3,4,5]},
+      {id:'oab2',text:'¿Hasta qué punto ha sentido molestias debido a tener deseos molestos de orinar?',opts:['Nada (0)','Un poco (1)','Algo (2)','Bastante (3)','Mucho (4)','Muchísimo (5)'],scores:[0,1,2,3,4,5]},
+      {id:'oab3',text:'¿Hasta qué punto ha sentido molestias debido a tener deseos repentinos de orinar con un poco o ningún aviso?',opts:['Nada (0)','Un poco (1)','Algo (2)','Bastante (3)','Mucho (4)','Muchísimo (5)'],scores:[0,1,2,3,4,5]},
+      {id:'oab4',text:'¿Hasta qué punto ha sentido molestias debido a tener pérdida accidental de pequeñas cantidades de orina?',opts:['Nada (0)','Un poco (1)','Algo (2)','Bastante (3)','Mucho (4)','Muchísimo (5)'],scores:[0,1,2,3,4,5]},
+      {id:'oab5',text:'¿Hasta qué punto ha sentido molestias debido a tener que orinar por la noche?',opts:['Nada (0)','Un poco (1)','Algo (2)','Bastante (3)','Mucho (4)','Muchísimo (5)'],scores:[0,1,2,3,4,5]},
+      {id:'oab6',text:'¿Hasta qué punto ha sentido molestias debido a despertarse por la noche porque tenía que orinar?',opts:['Nada (0)','Un poco (1)','Algo (2)','Bastante (3)','Mucho (4)','Muchísimo (5)'],scores:[0,1,2,3,4,5]},
+      {id:'oab7',text:'¿Hasta qué punto ha sentido molestias debido a tener un deseo incontrolable de orinar?',opts:['Nada (0)','Un poco (1)','Algo (2)','Bastante (3)','Mucho (4)','Muchísimo (5)'],scores:[0,1,2,3,4,5]},
+      {id:'oab8',text:'¿Hasta qué punto ha sentido molestias debido a tener pérdida de orina asociada con un fuerte deseo de orinar?',opts:['Nada (0)','Un poco (1)','Algo (2)','Bastante (3)','Mucho (4)','Muchísimo (5)'],scores:[0,1,2,3,4,5]},
+      {id:'oab9',text:'¿Es usted hombre? (Si es hombre, se añaden 2 puntos a la puntuación total)',opts:['Sí, soy hombre','No, soy mujer'],scores:[2,0]}
+    ]
+  },
+
+  ipss:{label:'IPSS',title:'IPSS: Síntomas del Tracto Urinario Inferior',questions:[
+    {id:'ipss1',text:'Durante el último mes, ¿con qué frecuencia ha tenido la sensación de no vaciar completamente la vejiga al terminar de orinar?',opts:['Nunca','Menos de 1 vez de cada 5','Menos de la mitad de las veces','La mitad de las veces','Más de la mitad de las veces','Casi siempre'],scores:[0,1,2,3,4,5]},
+    {id:'ipss2',text:'Durante el último mes, ¿con qué frecuencia ha tenido que volver a orinar antes de las dos horas?',opts:['Nunca','Menos de 1 vez de cada 5','Menos de la mitad de las veces','La mitad de las veces','Más de la mitad de las veces','Casi siempre'],scores:[0,1,2,3,4,5]},
+    {id:'ipss3',text:'Durante el último mes, ¿con qué frecuencia ha notado que el chorro se interrumpía varias veces?',opts:['Nunca','Menos de 1 vez de cada 5','Menos de la mitad de las veces','La mitad de las veces','Más de la mitad de las veces','Casi siempre'],scores:[0,1,2,3,4,5]},
+    {id:'ipss4',text:'Durante el último mes, ¿con qué frecuencia le ha resultado difícil aguantarse las ganas de orinar?',opts:['Nunca','Menos de 1 vez de cada 5','Menos de la mitad de las veces','La mitad de las veces','Más de la mitad de las veces','Casi siempre'],scores:[0,1,2,3,4,5]},
+    {id:'ipss5',text:'Durante el último mes, ¿con qué frecuencia ha notado que el chorro de orina es poco fuerte?',opts:['Nunca','Menos de 1 vez de cada 5','Menos de la mitad de las veces','La mitad de las veces','Más de la mitad de las veces','Casi siempre'],scores:[0,1,2,3,4,5]},
+    {id:'ipss6',text:'Durante el último mes, ¿con qué frecuencia ha tenido que apretar o hacer fuerza para comenzar a orinar?',opts:['Nunca','Menos de 1 vez de cada 5','Menos de la mitad de las veces','La mitad de las veces','Más de la mitad de las veces','Casi siempre'],scores:[0,1,2,3,4,5]},
+    {id:'ipss7',text:'Durante el último mes, ¿cuántas veces ha tenido que levantarse para orinar desde que se va a la cama?',opts:['Ninguna vez','1 vez','2 veces','3 veces','4 veces','5 veces o más'],scores:[0,1,2,3,4,5]},
+    {id:'ipss8',text:'Si tuviera que pasar el resto de su vida con los síntomas urinarios que tiene actualmente, ¿cómo se sentiría?',opts:['Muy satisfecho','Satisfecho','Más o menos satisfecho','Insatisfecho','Muy insatisfecho','Muy mal'],scores:[0,1,2,3,4,5],isQoL:true}
+  ]},
+
+  iief:{label:'IIEF-15',title:'IIEF-15: Función Eréctil (Hombres)',questions:[
+    {id:'iief1',text:'Durante las últimas 4 semanas, ¿con qué frecuencia ha podido conseguir una erección durante la actividad sexual?',opts:['Sin actividad sexual','Casi nunca o nunca','Pocas veces (bastante menos de la mitad)','A veces (alrededor de la mitad)','Muchas veces (bastante más de la mitad)','Casi siempre o siempre'],scores:[0,1,2,3,4,5]},
+    {id:'iief2',text:'Cuando tuvo erecciones, ¿con qué frecuencia fueron suficientemente rígidas para la penetración?',opts:['Sin actividad sexual','Casi nunca o nunca','Pocas veces','A veces','Muchas veces','Casi siempre o siempre'],scores:[0,1,2,3,4,5]},
+    {id:'iief3',text:'Cuando intentó el coito, ¿con qué frecuencia fue capaz de penetrar a su pareja?',opts:['No intenté el coito','Casi nunca o nunca','Pocas veces','A veces','Muchas veces','Casi siempre o siempre'],scores:[0,1,2,3,4,5]},
+    {id:'iief4',text:'Durante el coito, ¿con qué frecuencia mantuvo la erección después de haber penetrado a su pareja?',opts:['No intenté el coito','Casi nunca o nunca','Pocas veces','A veces','Muchas veces','Casi siempre o siempre'],scores:[0,1,2,3,4,5]},
+    {id:'iief5',text:'Durante el coito, ¿cuán difícil fue mantener la erección hasta el final?',opts:['No intenté el coito','Extremadamente difícil','Muy difícil','Difícil','Ligeramente difícil','No fue difícil'],scores:[0,1,2,3,4,5]},
+    {id:'iief6',text:'¿Cuántas veces intentó el coito?',opts:['No intenté el coito','1-2 veces','3-4 veces','5-6 veces','7-10 veces','11 o más veces'],scores:[0,1,2,3,4,5]},
+    {id:'iief7',text:'Cuando intentó el coito, ¿con qué frecuencia resultó satisfactorio para usted?',opts:['No intenté el coito','Casi nunca o nunca','Pocas veces','A veces','Muchas veces','Casi siempre o siempre'],scores:[0,1,2,3,4,5]},
+    {id:'iief8',text:'¿Cuánto ha disfrutado del coito?',opts:['Sin actividad sexual','No disfruté en absoluto','No disfruté mucho','Disfruté moderadamente','Disfruté mucho','Disfruté muchísimo'],scores:[0,1,2,3,4,5]},
+    {id:'iief9',text:'¿Con qué frecuencia eyaculó durante la actividad sexual?',opts:['Sin actividad sexual','Casi nunca o nunca','Pocas veces','A veces','Muchas veces','Casi siempre o siempre'],scores:[0,1,2,3,4,5]},
+    {id:'iief10',text:'¿Con qué frecuencia tuvo sensación de orgasmo durante la actividad sexual?',opts:['Sin actividad sexual','Casi nunca o nunca','Pocas veces','A veces','Muchas veces','Casi siempre o siempre'],scores:[0,1,2,3,4,5]},
+    {id:'iief11',text:'¿Con qué frecuencia ha sentido deseo sexual?',opts:['Casi nunca o nunca','Pocas veces','A veces','Muchas veces','Casi siempre o siempre'],scores:[1,2,3,4,5]},
+    {id:'iief12',text:'¿Cómo calificaría su nivel de deseo sexual?',opts:['Muy bajo o ninguno','Bajo','Moderado','Alto','Muy alto'],scores:[1,2,3,4,5]},
+    {id:'iief13',text:'¿Cuál es su grado de satisfacción con su vida sexual en general?',opts:['Muy insatisfecho','Insatisfecho','Ni satisfecho ni insatisfecho','Satisfecho','Muy satisfecho'],scores:[1,2,3,4,5]},
+    {id:'iief14',text:'¿Cuál es su grado de satisfacción con las relaciones sexuales con su pareja?',opts:['Muy insatisfecho','Insatisfecho','Ni satisfecho ni insatisfecho','Satisfecho','Muy satisfecho'],scores:[1,2,3,4,5]},
+    {id:'iief15',text:'¿Cómo calificaría su confianza en poder conseguir y mantener la erección?',opts:['Muy baja','Baja','Moderada','Alta','Muy alta'],scores:[1,2,3,4,5]}
+  ]},
+
+  // FSFI CORREGIDO — preguntas y opciones según documento validado
+  fsfi:{label:'FSFI',title:'FSFI: Función Sexual Femenina',questions:[
+    {id:'fsfi1',text:'En las últimas 4 semanas, ¿con qué frecuencia experimentó deseo o interés sexual?',opts:['Casi siempre o siempre (5)','La mayoría de las veces (más de la mitad) (4)','A veces (aproximadamente la mitad) (3)','Pocas veces (menos de la mitad) (2)','Casi nunca o nunca (1)'],scores:[5,4,3,2,1]},
+    {id:'fsfi2',text:'En las últimas 4 semanas, ¿cómo calificaría su nivel (grado) de deseo o interés sexual?',opts:['Muy alto (5)','Alto (4)','Moderado (3)','Bajo (2)','Muy bajo o nada (1)'],scores:[5,4,3,2,1]},
+    {id:'fsfi3',text:'En las últimas 4 semanas, ¿con qué frecuencia sintió excitación sexual durante la actividad sexual o coito vaginal?',opts:['Sin actividad sexual (0)','Casi siempre o siempre (5)','La mayoría de las veces (más de la mitad) (4)','A veces (aproximadamente la mitad) (3)','Pocas veces (menos de la mitad) (2)','Casi nunca o nunca (1)'],scores:[0,5,4,3,2,1]},
+    {id:'fsfi4',text:'En las últimas 4 semanas, ¿cómo calificaría su nivel de excitación sexual durante la actividad sexual o coito vaginal?',opts:['Sin actividad sexual (0)','Muy alto (5)','Alto (4)','Moderado (3)','Bajo (2)','Muy bajo o nada (1)'],scores:[0,5,4,3,2,1]},
+    {id:'fsfi5',text:'En las últimas 4 semanas, ¿cuánta confianza tuvo para conseguir excitarse durante la actividad sexual o coito vaginal?',opts:['Sin actividad sexual (0)','Confianza muy alta (5)','Confianza alta (4)','Confianza moderada (3)','Confianza baja (2)','Confianza muy baja o nada (1)'],scores:[0,5,4,3,2,1]},
+    {id:'fsfi6',text:'En las últimas 4 semanas, ¿con qué frecuencia se sintió satisfecha con su excitación durante la actividad sexual o coito vaginal?',opts:['Sin actividad sexual (0)','Casi siempre o siempre (5)','La mayoría de las veces (más de la mitad) (4)','A veces (aproximadamente la mitad) (3)','Pocas veces (menos de la mitad) (2)','Casi nunca o nunca (1)'],scores:[0,5,4,3,2,1]},
+    {id:'fsfi7',text:'En las últimas 4 semanas, ¿con qué frecuencia consiguió la lubricación vaginal (humedad vaginal) durante la actividad sexual o coito vaginal?',opts:['Sin actividad sexual (0)','Casi siempre o siempre (5)','La mayoría de las veces (más de la mitad) (4)','A veces (aproximadamente la mitad) (3)','Pocas veces (menos de la mitad) (2)','Casi nunca o nunca (1)'],scores:[0,5,4,3,2,1]},
+    {id:'fsfi8',text:'En las últimas 4 semanas, ¿cuánta dificultad encontró para lubricarse (humedad vaginal) durante la actividad sexual o coito vaginal?',opts:['Sin actividad sexual (0)','Extremadamente difícil o imposible (1)','Muy difícil (2)','Difícil (3)','Un poco difícil (4)','Sin dificultad (5)'],scores:[0,1,2,3,4,5]},
+    {id:'fsfi9',text:'En las últimas 4 semanas, ¿con qué frecuencia mantuvo la lubricación vaginal (humedad vaginal) hasta finalizar la actividad sexual o coito vaginal?',opts:['Sin actividad sexual (0)','Casi siempre o siempre (5)','La mayoría de las veces (más de la mitad) (4)','A veces (aproximadamente la mitad) (3)','Pocas veces (menos de la mitad) (2)','Casi nunca o nunca (1)'],scores:[0,5,4,3,2,1]},
+    {id:'fsfi10',text:'En las últimas 4 semanas, ¿cuánta dificultad encontró para mantener la lubricación vaginal hasta finalizar la actividad sexual o coito vaginal?',opts:['Sin actividad sexual (0)','Extremadamente difícil o imposible (1)','Muy difícil (2)','Difícil (3)','Un poco difícil (4)','Sin dificultad (5)'],scores:[0,1,2,3,4,5]},
+    {id:'fsfi11',text:'En las últimas 4 semanas, cuando tuvo una estimulación sexual o coito vaginal, ¿con qué frecuencia consiguió el orgasmo (clímax)?',opts:['Sin actividad sexual (0)','Casi siempre o siempre (5)','La mayoría de las veces (más de la mitad) (4)','A veces (aproximadamente la mitad) (3)','Pocas veces (menos de la mitad) (2)','Casi nunca o nunca (1)'],scores:[0,5,4,3,2,1]},
+    {id:'fsfi12',text:'En las últimas 4 semanas, cuando tuvo una estimulación sexual o coito vaginal, ¿cuánta dificultad tuvo para alcanzar el orgasmo (clímax)?',opts:['Sin actividad sexual (0)','Extremadamente difícil o imposible (1)','Muy difícil (2)','Difícil (3)','Un poco difícil (4)','Sin dificultad (5)'],scores:[0,1,2,3,4,5]},
+    {id:'fsfi13',text:'En las últimas 4 semanas, ¿cuánta satisfacción sintió con su capacidad para alcanzar el orgasmo (clímax) durante la actividad sexual o coito vaginal?',opts:['Sin actividad sexual (0)','Muy satisfecha (5)','Moderadamente satisfecha (4)','Ni satisfecha ni insatisfecha (3)','Moderadamente insatisfecha (2)','Muy insatisfecha (1)'],scores:[0,5,4,3,2,1]},
+    {id:'fsfi14',text:'En las últimas 4 semanas, ¿cuánta satisfacción sintió con el acercamiento emocional con su pareja durante la actividad sexual?',opts:['Sin actividad sexual (0)','Muy satisfecha (5)','Moderadamente satisfecha (4)','Ni satisfecha ni insatisfecha (3)','Moderadamente insatisfecha (2)','Muy insatisfecha (1)'],scores:[0,5,4,3,2,1]},
+    {id:'fsfi15',text:'En las últimas 4 semanas, ¿cuánta satisfacción sintió con la relación sexual con su pareja?',opts:['Muy satisfecha (5)','Moderadamente satisfecha (4)','Ni satisfecha ni insatisfecha (3)','Moderadamente insatisfecha (2)','Muy insatisfecha (1)'],scores:[5,4,3,2,1]},
+    {id:'fsfi16',text:'En las últimas 4 semanas, ¿cuánta satisfacción sintió con su vida sexual en general?',opts:['Muy satisfecha (5)','Moderadamente satisfecha (4)','Ni satisfecha ni insatisfecha (3)','Moderadamente insatisfecha (2)','Muy insatisfecha (1)'],scores:[5,4,3,2,1]},
+    {id:'fsfi17',text:'En las últimas 4 semanas, ¿con qué frecuencia sintió molestias o dolor durante el coito vaginal?',opts:['Sin coito vaginal (0)','Casi siempre o siempre (1)','La mayoría de las veces (más de la mitad) (2)','A veces (aproximadamente la mitad) (3)','Pocas veces (menos de la mitad) (4)','Casi nunca o nunca (5)'],scores:[0,1,2,3,4,5]},
+    {id:'fsfi18',text:'En las últimas 4 semanas, ¿con qué frecuencia sintió molestias o dolor después del coito vaginal?',opts:['Sin coito vaginal (0)','Casi siempre o siempre (1)','La mayoría de las veces (más de la mitad) (2)','A veces (aproximadamente la mitad) (3)','Pocas veces (menos de la mitad) (4)','Casi nunca o nunca (5)'],scores:[0,1,2,3,4,5]},
+    {id:'fsfi19',text:'En las últimas 4 semanas, ¿cómo valoraría su nivel (grado) de dolor o molestias durante o después del coito vaginal?',opts:['Sin coito vaginal (0)','Muy alto (1)','Alto (2)','Moderado (3)','Bajo (4)','Muy bajo o ninguno (5)'],scores:[0,1,2,3,4,5]}
+  ]},
+
+  // QUALIVEEN — nuevo cuestionario
+  qualiveen:{label:'Qualiveen',title:'Qualiveen: Calidad de Vida y Vejiga',
+    desc:'Las siguientes preguntas tratan sobre los problemas de vejiga que usted puede tener y sobre cómo hacerles frente. Cuando responda, piense en cómo orina actualmente.',
+    questions:[
+      // Sección 1: Qué le molesta
+      {id:'qv1',text:'[QUÉ LE MOLESTA] Las pérdidas de orina durante el día le molestan:',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)','No procede (0)'],scores:[0,1,2,3,4,0]},
+      {id:'qv2',text:'[QUÉ LE MOLESTA] Las pérdidas de orina por la noche le molestan:',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)','No procede (0)'],scores:[0,1,2,3,4,0]},
+      {id:'qv3',text:'[QUÉ LE MOLESTA] Tener que llevar pañales para la incontinencia/colector de orina le molesta:',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)','No procede (0)'],scores:[0,1,2,3,4,0]},
+      {id:'qv4',text:'[QUÉ LE MOLESTA] Tener un horario establecido para orinar durante sus actividades le molesta:',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)','No procede (0)'],scores:[0,1,2,3,4,0]},
+      {id:'qv5',text:'[QUÉ LE MOLESTA] El tiempo que pasa orinando le molesta:',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      {id:'qv6',text:'[QUÉ LE MOLESTA] Que sus noches se interrumpan le molesta:',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      {id:'qv7',text:'[QUÉ LE MOLESTA] Cuando viaja le molestan sus problemas de vejiga:',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)','No procede (0)'],scores:[0,1,2,3,4,0]},
+      {id:'qv8',text:'[QUÉ LE MOLESTA] Los problemas de higiene personal cuando está fuera de casa le molestan:',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      {id:'qv9',text:'[QUÉ LE MOLESTA] En general, ¿sus problemas de vejiga le complican la vida?',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      // Sección 2: Qué está limitado
+      {id:'qv10',text:'[QUÉ ESTÁ LIMITADO] ¿Puede salir sin planear nada de antemano?',opts:['Nunca (4)','Rara vez (3)','De vez en cuando (2)','A menudo (1)','Siempre (0)'],scores:[4,3,2,1,0]},
+      {id:'qv11',text:'[QUÉ ESTÁ LIMITADO] ¿Ha dejado de salir?',opts:['Nunca (0)','Rara vez (1)','De vez en cuando (2)','A menudo (3)','Siempre (4)'],scores:[0,1,2,3,4]},
+      {id:'qv12',text:'[QUÉ ESTÁ LIMITADO] ¿Es más dependiente de los demás debido a sus problemas de vejiga?',opts:['Nunca (0)','Rara vez (1)','De vez en cuando (2)','A menudo (3)','Siempre (4)'],scores:[0,1,2,3,4]},
+      {id:'qv13',text:'[QUÉ ESTÁ LIMITADO] ¿Su vida está regulada por sus problemas de vejiga?',opts:['Nunca (0)','Rara vez (1)','De vez en cuando (2)','A menudo (3)','Siempre (4)'],scores:[0,1,2,3,4]},
+      {id:'qv14',text:'[QUÉ ESTÁ LIMITADO] ¿Tiene que planearlo todo?',opts:['Nunca (0)','Rara vez (1)','De vez en cuando (2)','A menudo (3)','Siempre (4)'],scores:[0,1,2,3,4]},
+      {id:'qv15',text:'[QUÉ ESTÁ LIMITADO] ¿Tiene que pensar en llevarse una muda y/o pañales para la incontinencia/colectores de orina?',opts:['Nunca (0)','Rara vez (1)','De vez en cuando (2)','A menudo (3)','Siempre (4)'],scores:[0,1,2,3,4]},
+      {id:'qv16',text:'[QUÉ ESTÁ LIMITADO] ¿Tiene que ponerse pañales para la incontinencia/colector de orina por precaución?',opts:['Nunca (0)','Rara vez (1)','De vez en cuando (2)','A menudo (3)','Siempre (4)'],scores:[0,1,2,3,4]},
+      {id:'qv17',text:'[QUÉ ESTÁ LIMITADO] ¿Tiene que tener cuidado con la cantidad de líquido que bebe?',opts:['Nunca (0)','Rara vez (1)','De vez en cuando (2)','A menudo (3)','Siempre (4)'],scores:[0,1,2,3,4]},
+      // Sección 3: Qué le preocupa
+      {id:'qv18',text:'[QUÉ LE PREOCUPA] ¿Le preocupa el olor a orina?',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      {id:'qv19',text:'[QUÉ LE PREOCUPA] ¿Le preocupa tener infecciones de orina?',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      {id:'qv20',text:'[QUÉ LE PREOCUPA] ¿Le preocupa que sus problemas de vejiga empeoren?',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      {id:'qv21',text:'[QUÉ LE PREOCUPA] ¿Le preocupa molestar a su pareja por la noche?',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)','No procede (0)'],scores:[0,1,2,3,4,0]},
+      {id:'qv22',text:'[QUÉ LE PREOCUPA] ¿Le preocupa tener pérdidas de orina durante las relaciones sexuales?',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)','No procede (0)'],scores:[0,1,2,3,4,0]},
+      {id:'qv23',text:'[QUÉ LE PREOCUPA] ¿Le preocupa cualquier efecto secundario de los fármacos que tiene que tomar?',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      {id:'qv24',text:'[QUÉ LE PREOCUPA] ¿Le preocupa tener problemas de piel?',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      {id:'qv25',text:'[QUÉ LE PREOCUPA] ¿Le preocupa tener problemas económicos debido a los gastos que implican sus problemas de vejiga?',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      // Sección 4: Cómo se siente
+      {id:'qv26',text:'[CÓMO SE SIENTE] ¿Se siente avergonzado/a a causa de sus problemas de vejiga?',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      {id:'qv27',text:'[CÓMO SE SIENTE] ¿Siente menos autoestima a causa de sus problemas de vejiga?',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      {id:'qv28',text:'[CÓMO SE SIENTE] ¿Tiene que ocultar sus problemas de vejiga?',opts:['En absoluto (0)','Ligeramente (1)','Moderadamente (2)','Bastante (3)','Extremadamente (4)'],scores:[0,1,2,3,4]},
+      {id:'qv29',text:'[CÓMO SE SIENTE] ¿Le preocupa la reacción de los demás si tiene que pasar mucho tiempo en el baño?',opts:['En absoluto (1)','Ligeramente (2)','Moderadamente (3)','Bastante (4)','Extremadamente (5)'],scores:[1,2,3,4,5]},
+      {id:'qv30',text:'[CÓMO SE SIENTE] ¿Se siente preocupado/a a causa de sus problemas de vejiga?',opts:['En absoluto (1)','Ligeramente (2)','Moderadamente (3)','Bastante (4)','Extremadamente (5)'],scores:[1,2,3,4,5]},
+      // Sección 5: Cómo se siente en general
+      {id:'qv31',text:'[EN GENERAL] Respecto a la actitud de la gente hacia usted y la forma en que le miran a causa de su situación/discapacidad, las cosas van:',opts:['Muy mal (-2)','Bastante mal (-1)','Ni bien ni mal (0)','Bastante bien (+1)','Muy bien (+2)'],scores:[-2,-1,0,1,2]},
+      {id:'qv32',text:'[EN GENERAL] Respecto a su estado de ánimo, las cosas van:',opts:['Muy mal (-2)','Bastante mal (-1)','Ni bien ni mal (0)','Bastante bien (+1)','Muy bien (+2)'],scores:[-2,-1,0,1,2]},
+      {id:'qv33',text:'[EN GENERAL] Respecto a su relación con los demás, las cosas van:',opts:['Muy mal (-2)','Bastante mal (-1)','Ni bien ni mal (0)','Bastante bien (+1)','Muy bien (+2)'],scores:[-2,-1,0,1,2]},
+      {id:'qv34',text:'[EN GENERAL] Respecto a su capacidad en las actividades diarias, tanto en casa como fuera de ella, las cosas van:',opts:['Muy mal (-2)','Bastante mal (-1)','Ni bien ni mal (0)','Bastante bien (+1)','Muy bien (+2)'],scores:[-2,-1,0,1,2]},
+      {id:'qv35',text:'[EN GENERAL] Respecto a la cantidad de tiempo que necesita para hacer las cosas en general, las cosas van:',opts:['Muy mal (-2)','Bastante mal (-1)','Ni bien ni mal (0)','Bastante bien (+1)','Muy bien (+2)'],scores:[-2,-1,0,1,2]},
+      {id:'qv36',text:'[EN GENERAL] Respecto a su vida sexual, las cosas van:',opts:['Muy mal (-2)','Bastante mal (-1)','Ni bien ni mal (0)','Bastante bien (+1)','Muy bien (+2)'],scores:[-2,-1,0,1,2]},
+      {id:'qv37',text:'[EN GENERAL] Respecto a su capacidad para relajarse, las cosas van:',opts:['Muy mal (-2)','Bastante mal (-1)','Ni bien ni mal (0)','Bastante bien (+1)','Muy bien (+2)'],scores:[-2,-1,0,1,2]},
+      {id:'qv38',text:'[EN GENERAL] Respecto a su capacidad para salir o moverse fuera de casa, las cosas van:',opts:['Muy mal (-2)','Bastante mal (-1)','Ni bien ni mal (0)','Bastante bien (+1)','Muy bien (+2)'],scores:[-2,-1,0,1,2]},
+      {id:'qv39',text:'[EN GENERAL] Respecto a todos los gastos que comporta su estado físico, las cosas van:',opts:['Muy mal (-2)','Bastante mal (-1)','Ni bien ni mal (0)','Bastante bien (+1)','Muy bien (+2)'],scores:[-2,-1,0,1,2]},
+      {id:'qv40',text:'[EN GENERAL] Respecto a cómo orina, las cosas van:',opts:['Muy mal (-2)','Bastante mal (-1)','Ni bien ni mal (0)','Bastante bien (+1)','Muy bien (+2)'],scores:[-2,-1,0,1,2]},
+      // Sección final: datos personales y clínicos
+      {id:'qv_solo',text:'¿Ha rellenado este cuestionario solo/a?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_sexo',text:'Sexo:',opts:['Masculino','Femenino'],scores:[0,0]},
+      {id:'qv_vive',text:'¿Con quién vive?',opts:['Solo/a','En pareja','Otros'],scores:[0,0,0]},
+      {id:'qv_estudios',text:'Nivel máximo de estudios:',opts:['Menos de bachillerato','Bachillerato','Estudios superiores'],scores:[0,0,0]},
+      {id:'qv_laboral',text:'¿Cuál es su situación laboral actual?',opts:['Asalariado/a','Desempleado/a','Pensionista','Otros'],scores:[0,0,0,0]},
+      {id:'qv_desplazamiento',text:'¿Cómo suele desplazarse?',opts:['Andando','En silla de ruedas manual','En silla de ruedas eléctrica','De ningún modo'],scores:[0,0,0,0]},
+      {id:'qv_ayuda_casa',text:'¿Necesita la ayuda de alguien en su vida diaria — En casa?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_ayuda_fuera',text:'¿Necesita la ayuda de alguien en su vida diaria — Fuera de casa?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_tipo_lesion',text:'[LESIÓN MEDULAR] Tiene usted:',opts:['Paraplejia','Tetraplejia','Síndrome de cola de caballo'],scores:[0,0,0]},
+      {id:'qv_lesion_completa',text:'[LESIÓN MEDULAR] ¿Se trata de una lesión medular completa?',opts:['Sí','No','No lo sé'],scores:[0,0,0]},
+      {id:'qv_anio_lesion',text:'[LESIÓN MEDULAR] ¿En qué año se produjo la lesión medular? (escriba el año)',type:'texto'},
+      {id:'qv_nivel_lesion',text:'[LESIÓN MEDULAR] ¿Conoce el nivel de su lesión medular? Si sí, indíquelo (ej: C5-C6, D4-D5, L1-L5, S1)',type:'texto'},
+      {id:'qv_origen_lesion',text:'[LESIÓN MEDULAR] Su lesión medular es:',opts:['De origen traumático (accidente)','Debida a esclerosis múltiple','Congénita (espina bífida…)','Debida a otra causa (infecciones, vascular, hernia discal…)'],scores:[0,0,0,0]},
+      {id:'qv_tto_vejiga',text:'[VEJIGA] ¿Sigue en la actualidad algún tratamiento médico para sus problemas de vejiga?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_operado',text:'[VEJIGA] ¿Le han operado por sus problemas de vejiga?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_num_op',text:'[VEJIGA] Si le han operado, ¿cuántas veces? (escriba el número)',type:'texto'},
+      {id:'qv_infeccion',text:'[VEJIGA] ¿Ha tenido alguna infección de orina sintomática (fiebre, orina turbia…) en los últimos 30 días?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_num_inf',text:'[VEJIGA] Si ha tenido infecciones en los últimos 30 días, ¿cuántas? (escriba el número)',type:'texto'},
+      {id:'qv_proteccion',text:'[VEJIGA] ¿Lleva protección para la incontinencia o catéter urinario?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_motivo_prot',text:'[VEJIGA] Si lleva protección, ¿por qué motivo?',opts:['Como precaución','Porque regularmente tiene pérdidas entre las micciones','Porque se ha hecho incontinente','Porque es permanentemente incontinente'],scores:[0,0,0,0]},
+      {id:'qv_forma_orinar',text:'[VEJIGA] ¿Cómo orina? (puede marcar varias)',opts:['Autocateterismo','Cateterismo colocado por otra persona','Percusión','Presión manual o abdominal','Goteo continuo de orina','Derivación urinaria','Drenaje continuo (sonda permanente, sonda suprapúbica…)','Otros'],type:'check'},
+      {id:'qv_cambio_orinar',text:'[VEJIGA] ¿Ha cambiado la forma de orinar en los últimos 6 meses?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_ayuda_orinar',text:'[VEJIGA] ¿Necesita que alguien le ayude a orinar?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_vaciados_dia',text:'[VEJIGA] ¿Cuántas veces vacía la vejiga durante el día? (escriba el número)',type:'texto'},
+      {id:'qv_vaciados_noche',text:'[VEJIGA] ¿Cuántas veces vacía la vejiga durante la noche? (escriba el número)',type:'texto'},
+      {id:'qv_tiempo_vaciado',text:'[VEJIGA] ¿Cuánto tiempo tarda vaciando la vejiga? (escriba los minutos)',type:'texto'},
+      {id:'qv_intervalo',text:'[VEJIGA] ¿Cuál es el intervalo normal entre dos vaciados de vejiga? (escriba las horas)',type:'texto'},
+      {id:'qv_depresion',text:'[OTROS PROBLEMAS] ¿Tiene depresión?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_prob_digestivos',text:'[OTROS PROBLEMAS] ¿Tiene problemas digestivos e intestinales?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_inc_fecal',text:'[OTROS PROBLEMAS] ¿Tiene incontinencia fecal?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_tipo_inc',text:'[OTROS PROBLEMAS] Si tiene incontinencia fecal, ¿en qué forma?',opts:['Gas','Líquido','Sólido'],scores:[0,0,0]},
+      {id:'qv_paniales',text:'[OTROS PROBLEMAS] ¿Tiene que llevar pañales de incontinencia?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_estrenimiento',text:'[OTROS PROBLEMAS] ¿Tiene estreñimiento?',opts:['Sí','No'],scores:[0,0]},
+      {id:'qv_ulceras',text:'[OTROS PROBLEMAS] ¿Tiene úlceras de decúbito?',opts:['Sí','No'],scores:[0,0]}
+    ]
+  }
+};
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let selQ=[],qIdx=0,ans={},pat={};
+
+function init(){
+  const sel=document.getElementById('q-selector');
+  Object.entries(QS).forEach(([k,q])=>{
+    const t=document.createElement('div');
+    t.className='q-tab';t.textContent=q.label;
+    t.onclick=()=>{const i=selQ.indexOf(k);if(i>=0){selQ.splice(i,1);t.classList.remove('active');}else{selQ.push(k);t.classList.add('active');}};
+    sel.appendChild(t);
+  });
+  initSB();
+}
+
+function start(){
+  const n=document.getElementById('inp-nombre').value.trim();
+  const a=document.getElementById('inp-apellidos').value.trim();
+  const f=document.getElementById('inp-fecha').value;
+  const dniOk=isDNIValid();
+  if(!n||!a||!f||!dniOk){document.getElementById('alert-id').classList.remove('hidden');return;}
+  document.getElementById('alert-id').classList.add('hidden');
+  if(!selQ.length){document.getElementById('alert-sel').classList.remove('hidden');return;}
+  document.getElementById('alert-sel').classList.add('hidden');
+  pat={nombre:n,apellidos:a,dni:document.getElementById('inp-dni').value.trim().toUpperCase(),fecha_nacimiento:f,sexo:document.getElementById('inp-sexo').value};
+  ans={};qIdx=0;showV('questionnaire');renderQ();
+}
+
+function showV(v){
+  ['home','questionnaire','done'].forEach(x=>document.getElementById('view-'+x).classList.add('hidden'));
+  document.getElementById('view-'+v).classList.remove('hidden');
+  window.scrollTo(0,0);
+}
+
+function renderQ(){
+  const k=selQ[qIdx],q=QS[k];
+  document.getElementById('q-counter').textContent=`Cuestionario ${qIdx+1} de ${selQ.length}`;
+  document.getElementById('q-patient').textContent=`${pat.nombre} ${pat.apellidos}`;
+  document.getElementById('q-title').textContent=q.title;
+  document.getElementById('q-desc').textContent=q.desc||'';
+  document.getElementById('q-prog').style.width=((qIdx/selQ.length)*100)+'%';
+  const last=qIdx===selQ.length-1;
+  document.getElementById('btn-next').innerHTML=last
+    ?'Enviar cuestionarios <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
+    :'Siguiente <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>';
+  const cont=document.getElementById('q-content');cont.innerHTML='';
+  if(q.type==='diario') renderDiario(cont,k);
+  else q.questions.forEach((qs,qi)=>renderOne(cont,k,qs,qi));
+}
+
+function renderOne(cont,k,qs,qi){
+  const b=document.createElement('div');b.className='q-block';
+  const a=ans[k]||{};
+  if(qs.type==='texto'){
+    const v=a[qs.id]||'';
+    b.innerHTML=`<p><span class="qn">${qi+1}.</span>${qs.text}</p><input type="text" style="width:100%;border:1.5px solid var(--border);border-radius:var(--rs);padding:8px 12px;font-size:14px;font-family:inherit;color:var(--text);background:#fff" value="${v}" placeholder="Escriba aquí su respuesta..." oninput="sA('${k}','${qs.id}',this.value)">`;
+    cont.appendChild(b);return;
+  } else if(qs.type==='scale'){
+    const v=a[qs.id]!==undefined?a[qs.id]:5;
+    b.innerHTML=`<p><span class="qn">${qi+1}.</span>${qs.text}</p>
+      <div class="scale-wrap">
+        <span style="font-size:12px;color:var(--text-ter)">${qs.min??0}</span>
+        <input type="range" min="${qs.min??0}" max="${qs.max??10}" step="1" value="${v}" oninput="sA('${k}','${qs.id}',+this.value);document.getElementById('sv${qs.id}').textContent=this.value">
+        <span style="font-size:12px;color:var(--text-ter)">${qs.max??10}</span>
+        <span id="sv${qs.id}" class="sval">${v}</span>
+      </div>`;
+    sA(k,qs.id,v);
+  } else if(qs.type==='check'){
+    const ch=a[qs.id]||[];
+    b.innerHTML=`<p><span class="qn">${qi+1}.</span>${qs.text}</p>
+      <div class="options">${qs.opts.map((o,i)=>`<label class="opt ${ch.includes(i)?'selected':''}"><input type="checkbox" ${ch.includes(i)?'checked':''} onchange="tC('${k}','${qs.id}',${i},this.checked)"><span>${o}</span></label>`).join('')}</div>`;
+  } else {
+    const cur=a[qs.id];
+    b.innerHTML=`<p><span class="qn">${qi+1}.</span>${qs.text}${qs.isQoL?'<span class="qol-tag">Calidad de vida</span>':''}</p>
+      <div class="options">${qs.opts.map((o,i)=>`<label class="opt ${cur===i?'selected':''}"><input type="radio" name="${k}_${qs.id}" ${cur===i?'checked':''} onchange="sA('${k}','${qs.id}',${i});renderQ()"><span>${o}</span></label>`).join('')}</div>`;
+  }
+  cont.appendChild(b);
+}
+
+function renderDiario(cont,k){
+  const st=ans[k]||{entries:[]};
+  if(!st.entries)st.entries=[];
+  const info=document.createElement('div');info.className='q-block';
+  info.innerHTML='<p style="color:var(--text-sec);font-size:13px">Añada una fila cada vez que orine durante 3 días. Indique la hora, cantidad aproximada en ml, y si notó urgencia o pérdida de orina.</p>';
+  cont.appendChild(info);
+  [0,1,2].forEach(di=>{
+    const card=document.createElement('div');card.className='q-block';
+    card.innerHTML=`<p style="font-weight:600;color:var(--blue);margin-bottom:10px">Día ${di+1}</p>`;
+    const de=st.entries.filter(e=>e.day===di);
+    if(!de.length)st.entries.push({day:di,hora:'',ml:'',urgencia:'No',perdida:'No',actividad:'',obs:''});
+    const de2=st.entries.filter(e=>e.day===di);
+    const grid=document.createElement('div');
+    grid.innerHTML=`<div class="dg" style="margin-bottom:5px">${['Hora','ml','Urgencia','Pérdida','Actividad','Notas'].map(h=>`<div class="dh">${h}</div>`).join('')}</div>`;
+    de2.forEach((e,ei)=>{
+      const row=document.createElement('div');row.className='dg';row.style.marginBottom='4px';
+      row.innerHTML=`<input type="time" class="di" value="${e.hora}" onchange="uD('${k}',${di},${ei},'hora',this.value)">
+        <input type="number" class="di" placeholder="ml" value="${e.ml}" onchange="uD('${k}',${di},${ei},'ml',this.value)">
+        <select class="ds" onchange="uD('${k}',${di},${ei},'urgencia',this.value)"><option ${e.urgencia==='No'?'selected':''}>No</option><option ${e.urgencia==='Sí'?'selected':''}>Sí</option></select>
+        <select class="ds" onchange="uD('${k}',${di},${ei},'perdida',this.value)"><option ${e.perdida==='No'?'selected':''}>No</option><option ${e.perdida==='Sí'?'selected':''}>Sí</option></select>
+        <input class="di" style="text-align:left;padding-left:5px" placeholder="actividad..." value="${e.actividad}" onchange="uD('${k}',${di},${ei},'actividad',this.value)">
+        <input class="di" style="text-align:left;padding-left:5px" placeholder="notas..." value="${e.obs}" onchange="uD('${k}',${di},${ei},'obs',this.value)">`;
+      grid.appendChild(row);
+    });
+    const add=document.createElement('button');add.className='btn btn-secondary btn-sm';add.style.marginTop='8px';add.textContent='+ Añadir fila';
+    add.onclick=()=>{st.entries.push({day:di,hora:'',ml:'',urgencia:'No',perdida:'No',actividad:'',obs:''});ans[k]=st;renderQ();};
+    card.appendChild(grid);card.appendChild(add);cont.appendChild(card);
+  });
+  ans[k]=st;
+}
+
+function uD(k,di,ei,f,v){if(!ans[k])ans[k]={entries:[]};ans[k].entries.filter(e=>e.day===di)[ei][f]=v;}
+function sA(k,id,v){if(!ans[k])ans[k]={};ans[k][id]=v;}
+function tC(k,id,i,ch){if(!ans[k])ans[k]={};if(!ans[k][id])ans[k][id]=[];if(ch)ans[k][id].push(i);else ans[k][id]=ans[k][id].filter(x=>x!==i);}
+function nextQ(){qIdx++;if(qIdx>=selQ.length)finalize();else renderQ();}
+function prevQ(){if(qIdx>0){qIdx--;renderQ();}else showV('home');}
+
+function calcScore(k){
+  const q=QS[k];if(!q.questions)return null;
+  const a=ans[k]||{};let t=0;
+  q.questions.forEach(qs=>{if(qs.type==='scale'||qs.type==='check')return;const v=a[qs.id];if(v!==undefined&&qs.scores)t+=qs.scores[v]||0;});
+  return t;
+}
+function hads(a){
+  let ax=0,dp=0;
+  ['hads1','hads3','hads5','hads7','hads9','hads11','hads13'].forEach(id=>{const v=a[id];const q=QS.hads.questions.find(x=>x.id===id);if(v!==undefined&&q)ax+=q.scores[v]||0;});
+  ['hads2','hads4','hads6','hads8','hads10','hads12','hads14'].forEach(id=>{const v=a[id];const q=QS.hads.questions.find(x=>x.id===id);if(v!==undefined&&q)dp+=q.scores[v]||0;});
+  return{ax,dp};
+}
+
+async function finalize(){
+  const scores={};selQ.forEach(k=>{const s=calcScore(k);if(s!==null)scores[k]=s;});
+  const row={nombre:pat.nombre,apellidos:pat.apellidos,dni:pat.dni,fecha_nacimiento:pat.fecha_nacimiento,sexo:pat.sexo||null,cuestionarios_realizados:selQ.join(', ')};
+  selQ.forEach(k=>{
+    const q=QS[k],a=ans[k]||{};
+    if(q.questions){
+      q.questions.forEach(qs=>{
+        const v=a[qs.id];
+        if(qs.type==='scale'||qs.type==='texto')row[`${k}_${qs.id}`]=v!==undefined?v:null;
+        else if(qs.type==='check')row[`${k}_${qs.id}`]=v?v.map(i=>qs.opts[i]).join(' | '):null;
+        else row[`${k}_${qs.id}`]=v!==undefined?(qs.opts[v]||null):null;
+      });
+      row[`${k}_puntuacion`]=scores[k]??null;
+      if(k==='hads'){const{ax,dp}=hads(a);row.hads_ansiedad=ax;row.hads_depresion=dp;}
+    } else {row.diario_datos=JSON.stringify((a.entries||[]));}
+  });
+  const btn=document.getElementById('btn-next');
+  btn.innerHTML='<span class="spinner"></span> Enviando...';btn.disabled=true;
+  if(sb){
+    try{const{error}=await sb.from('cuestionarios').insert([row]);if(error)throw error;}
+    catch(e){alert('Error al guardar: '+e.message);btn.innerHTML='Enviar cuestionarios ✓';btn.disabled=false;return;}
+  }
+  showV('done');
+}
+
+function goHome(){ans={};selQ=[];document.querySelectorAll('.q-tab').forEach(t=>t.classList.remove('active'));showV('home');}
+window.onload=init;
+</script>
+</body>
+</html>
